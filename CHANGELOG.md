@@ -4,6 +4,22 @@ All notable changes to Pinto Slicer are documented here. Versions follow [Semant
 
 ## [Unreleased]
 
+## [0.1.32] - 2026-11-28
+
+### Changed
+
+- Redesigned the UI and workflow navigation: step buttons show completion and
+  staleness badges, the header bar includes one-click Undo/Redo buttons and
+  the active configuration preset name, and the bottom status bar shows live
+  piece, triangle, layer, print-time, and printer metrics.
+- Added `3D | Slices` and `Perspective | Orthographic` icon toggles in the
+  viewport corner and an onboarding card with an **Open Model…** button when
+  the plate is empty.
+- Reordered the Prepare step (`On the plate`, `Layout`, `Placement`, and a
+  collapsible `Printer` profile editor) and added `Layer & exposure` settings
+  directly to the Slice step.
+- Updated the application icon to a black-and-white 45° pill outline.
+
 ## [0.1.31] - 2026-11-28
 
 ### Changed
