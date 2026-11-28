@@ -31,26 +31,29 @@ use crate::supports::{
 
 // ------------------------------------------------------------------ palette
 
-const BG: egui::Color32 = egui::Color32::from_rgb(23, 25, 30);
-const BAR: egui::Color32 = egui::Color32::from_rgb(19, 21, 25);
-const CARD: egui::Color32 = egui::Color32::from_rgb(31, 34, 40);
-const PILL: egui::Color32 = egui::Color32::from_rgb(42, 46, 54);
-const HOVER: egui::Color32 = egui::Color32::from_rgb(46, 51, 60);
-const TEXT: egui::Color32 = egui::Color32::from_rgb(232, 235, 241);
-const MUTED: egui::Color32 = egui::Color32::from_rgb(143, 151, 165);
-const ACCENT: egui::Color32 = egui::Color32::from_rgb(74, 142, 236);
-const ACCENT_BG: egui::Color32 = egui::Color32::from_rgb(38, 68, 112);
+const BG: egui::Color32 = egui::Color32::from_rgb(20, 22, 27);
+const BAR: egui::Color32 = egui::Color32::from_rgb(16, 18, 22);
+const CARD: egui::Color32 = egui::Color32::from_rgb(28, 31, 38);
+const CARD_BORDER: egui::Color32 = egui::Color32::from_rgb(44, 49, 60);
+const PANEL_BORDER: egui::Color32 = egui::Color32::from_rgb(36, 40, 49);
+const PILL: egui::Color32 = egui::Color32::from_rgb(38, 43, 52);
+const PILL_BORDER: egui::Color32 = egui::Color32::from_rgb(52, 58, 70);
+const HOVER: egui::Color32 = egui::Color32::from_rgb(50, 56, 68);
+const TEXT: egui::Color32 = egui::Color32::from_rgb(236, 239, 244);
+const MUTED: egui::Color32 = egui::Color32::from_rgb(144, 153, 168);
+const ACCENT: egui::Color32 = egui::Color32::from_rgb(68, 138, 240);
+const ACCENT_BG: egui::Color32 = egui::Color32::from_rgb(38, 72, 122);
 /// The grey-blue the printed supports are drawn in, used by the panel picture
 /// so it matches what appears in the view.
 const SUP_COL: egui::Color32 = egui::Color32::from_rgb(158, 164, 176);
-const GOOD: egui::Color32 = egui::Color32::from_rgb(120, 200, 160);
-const WARN: egui::Color32 = egui::Color32::from_rgb(232, 168, 96);
+const GOOD: egui::Color32 = egui::Color32::from_rgb(112, 208, 156);
+const WARN: egui::Color32 = egui::Color32::from_rgb(240, 172, 92);
 /// The axis colours the gizmo and the numbers window share, so an X handle and
 /// the X value read as the same thing.
 const AXIS_COL: [egui::Color32; 3] = [
-    egui::Color32::from_rgb(226, 118, 118),
-    egui::Color32::from_rgb(126, 200, 132),
-    egui::Color32::from_rgb(112, 158, 236),
+    egui::Color32::from_rgb(232, 114, 114),
+    egui::Color32::from_rgb(118, 206, 128),
+    egui::Color32::from_rgb(106, 158, 240),
 ];
 
 /// Does the ray from `from` along `dir` enter the box at all? Used to skip
@@ -760,6 +763,7 @@ impl App {
             let n = app.slice.as_ref().map(|s| s.layers.len()).unwrap_or(0);
             app.current_layer = (n / 3).min(n.saturating_sub(1));
         }
+        app.saved_serial = app.change_serial;
         app.history = Some(project::History::new(app.project()));
         app
     }
@@ -806,21 +810,25 @@ impl App {
         let mut style = (*ctx.style()).clone();
         let mut v = egui::Visuals::dark();
         v.panel_fill = BG;
-        v.window_fill = egui::Color32::from_rgb(30, 33, 39);
-        v.extreme_bg_color = egui::Color32::from_rgb(17, 19, 23);
-        v.faint_bg_color = egui::Color32::from_rgb(36, 39, 46);
+        v.window_fill = egui::Color32::from_rgb(26, 29, 36);
+        v.extreme_bg_color = egui::Color32::from_rgb(14, 16, 20);
+        v.faint_bg_color = egui::Color32::from_rgb(33, 37, 45);
         v.window_rounding = egui::Rounding::same(12.0);
         v.menu_rounding = egui::Rounding::same(10.0);
-        v.window_stroke = egui::Stroke::new(1.0_f32, egui::Color32::from_rgb(52, 57, 66));
+        v.window_stroke = egui::Stroke::new(1.0_f32, CARD_BORDER);
         v.widgets.noninteractive.bg_fill = PILL;
+        v.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0_f32, PANEL_BORDER);
         v.widgets.noninteractive.rounding = egui::Rounding::same(8.0);
         v.widgets.inactive.bg_fill = PILL;
         v.widgets.inactive.weak_bg_fill = PILL;
+        v.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, PILL_BORDER);
         v.widgets.inactive.rounding = egui::Rounding::same(8.0);
         v.widgets.hovered.bg_fill = HOVER;
         v.widgets.hovered.weak_bg_fill = HOVER;
+        v.widgets.hovered.bg_stroke = egui::Stroke::new(1.0_f32, ACCENT.linear_multiply(0.55));
         v.widgets.hovered.rounding = egui::Rounding::same(8.0);
         v.widgets.active.bg_fill = ACCENT_BG;
+        v.widgets.active.bg_stroke = egui::Stroke::new(1.0_f32, ACCENT);
         v.widgets.active.rounding = egui::Rounding::same(8.0);
         v.selection.bg_fill = ACCENT_BG;
         v.selection.stroke = egui::Stroke::new(1.0_f32, ACCENT);
@@ -828,14 +836,14 @@ impl App {
         style.spacing.item_spacing = egui::vec2(8.0, 7.0);
         style.spacing.button_padding = egui::vec2(10.0, 6.0);
         style.spacing.slider_width = 132.0;
-        style.spacing.interact_size.y = 24.0;
+        style.spacing.interact_size.y = 26.0;
         style.text_styles.insert(
             egui::TextStyle::Body,
-            egui::FontId::new(14.0, egui::FontFamily::Proportional),
+            egui::FontId::new(13.5, egui::FontFamily::Proportional),
         );
         style.text_styles.insert(
             egui::TextStyle::Button,
-            egui::FontId::new(13.5, egui::FontFamily::Proportional),
+            egui::FontId::new(13.0, egui::FontFamily::Proportional),
         );
         style.text_styles.insert(
             egui::TextStyle::Small,
@@ -3080,28 +3088,35 @@ impl App {
             .1
             .id();
         egui::TopBottomPanel::top("top")
-            .exact_height(52.0)
+            .exact_height(54.0)
             .frame(
                 egui::Frame::none()
                     .fill(BAR)
-                    .inner_margin(egui::Margin::symmetric(12.0, 9.0)),
+                    .stroke(egui::Stroke::new(1.0_f32, PANEL_BORDER))
+                    .inner_margin(egui::Margin::symmetric(14.0, 9.0)),
             )
             .show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
                     ui.image((logo, egui::Vec2::splat(branding::HEADER_SIZE)));
-                    ui.add_space(3.0);
+                    ui.add_space(4.0);
                     ui.label(
                         egui::RichText::new(branding::APP_NAME)
                             .size(15.0)
                             .color(TEXT)
                             .strong(),
                     );
+                    if self.unsaved_changes() {
+                        let (dot_rect, dot_resp) =
+                            ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
+                        ui.painter().circle_filled(dot_rect.center(), 3.5, ACCENT);
+                        dot_resp.on_hover_text("Project has unsaved changes (Ctrl+S)");
+                    }
                     ui.label(
-                        egui::RichText::new(format!("(v{})", env!("CARGO_PKG_VERSION")))
-                            .size(11.5)
+                        egui::RichText::new(format!("v{}", env!("CARGO_PKG_VERSION")))
+                            .size(11.0)
                             .color(MUTED),
                     );
-                    ui.add_space(12.0);
+                    ui.add_space(8.0);
                     egui::menu::menu_button(ui, "File", |ui| {
                         if ui.button("Open models…  Ctrl+O").clicked() {
                             ui.close_menu();
@@ -3150,20 +3165,69 @@ impl App {
                             self.request_quit(ui.ctx());
                         }
                     });
-                    ui.add_space(12.0);
-                    self.printer_picker(ui, "printer_top_left", 230.0);
-                    ui.add_space(12.0);
-                    for step in [Tab::Prepare, Tab::Supports, Tab::Slice, Tab::Export] {
-                        if step_button(ui, self.tab == step, step) {
+                    // Quick Undo & Redo buttons right in the header bar
+                    if header_icon_btn(ui, icons::UNDO, self.can_undo(), "Undo  ·  Ctrl+Z") {
+                        self.undo();
+                    }
+                    if header_icon_btn(
+                        ui,
+                        icons::REDO,
+                        self.can_redo(),
+                        "Redo  ·  Ctrl+Shift+Z / Ctrl+Y",
+                    ) {
+                        self.redo();
+                    }
+                    ui.add_space(6.0);
+                    self.printer_picker(ui, "printer_top_left", 216.0);
+                    ui.add_space(10.0);
+
+                    // Step pipeline: connected workflow pills with status indicators
+                    let has_models = !self.models.is_empty();
+                    let sup_done = (!self.support.is_empty() && !self.supports_stale())
+                        || (!self.settings.supports.enabled && has_models);
+                    let sup_warn = self.supports_stale()
+                        || (self.settings.supports.enabled
+                            && has_models
+                            && self.support.is_empty());
+                    let slice_done = self.slice.as_ref().is_some_and(|s| !s.layers.is_empty())
+                        && !self.slice_stale();
+                    let slice_warn = self.slice_stale() && has_models;
+                    let export_done = !self.export.result.is_empty()
+                        && !self.export.result.starts_with("Export failed")
+                        && !self.export.result.starts_with("Cancelled");
+
+                    let steps = [
+                        (Tab::Prepare, has_models, false),
+                        (Tab::Supports, sup_done, sup_warn),
+                        (Tab::Slice, slice_done, slice_warn),
+                        (Tab::Export, export_done, false),
+                    ];
+                    for (idx, (step, done, warn)) in steps.into_iter().enumerate() {
+                        if idx > 0 {
+                            ui.label(
+                                egui::RichText::new("›")
+                                    .size(13.0)
+                                    .color(MUTED.linear_multiply(0.55)),
+                            );
+                        }
+                        if step_button(ui, self.tab == step, step, done, warn) {
                             self.open_step(step);
                         }
                     }
+
                     ui.add_space(8.0);
-                    let config = egui::menu::menu_button(
-                        ui,
-                        format!("Configuration {}", icons::CARET),
-                        |ui| self.config_menu(ui),
-                    );
+                    let cfg_dirty = !self.config_diffs().is_empty();
+                    let cfg_label = if cfg_dirty {
+                        format!(
+                            "{} {}* {}",
+                            icons::SLIDERS,
+                            self.config_name(),
+                            icons::CARET
+                        )
+                    } else {
+                        format!("{} {} {}", icons::SLIDERS, self.config_name(), icons::CARET)
+                    };
+                    let config = egui::menu::menu_button(ui, cfg_label, |ui| self.config_menu(ui));
                     config.response.on_hover_text(
                         "Name the supports and export settings under a configuration, and load \
                          them back in any project. Default is the built-in profile; your own \
@@ -3172,14 +3236,17 @@ impl App {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui
                             .add(
-                                egui::Button::new(egui::RichText::new("?").size(13.5).color(MUTED))
-                                    .fill(PILL)
-                                    .rounding(egui::Rounding::same(8.0))
-                                    .min_size(egui::vec2(28.0, 28.0)),
+                                egui::Button::new(
+                                    egui::RichText::new("?").size(13.5).strong().color(TEXT),
+                                )
+                                .fill(PILL)
+                                .rounding(egui::Rounding::same(8.0))
+                                .min_size(egui::vec2(28.0, 28.0)),
                             )
+                            .on_hover_text("How to use Pinto Slicer & keyboard shortcuts")
                             .clicked()
                         {
-                            self.show_help = true;
+                            self.show_help = !self.show_help;
                         }
                     });
                 });
@@ -3192,7 +3259,8 @@ impl App {
             .frame(
                 egui::Frame::none()
                     .fill(BAR)
-                    .inner_margin(egui::Margin::symmetric(12.0, 5.0)),
+                    .stroke(egui::Stroke::new(1.0_f32, PANEL_BORDER))
+                    .inner_margin(egui::Margin::symmetric(14.0, 5.0)),
             )
             .show(ctx, |ui| {
                 ui.horizontal_centered(|ui| {
@@ -3208,14 +3276,63 @@ impl App {
                     if let Some(label) = busy {
                         busy_indicator(ui, label);
                     } else {
-                        ui.label(egui::RichText::new(&self.status).size(12.5).color(MUTED));
+                        ui.label(egui::RichText::new(&self.status).size(12.0).color(MUTED));
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let p = &self.printers[self.printer_idx];
+                        let (rx, ry) = p.native_res();
                         ui.label(
-                            egui::RichText::new(self.printers[self.printer_idx].name.clone())
-                                .size(11.5)
-                                .color(MUTED),
+                            egui::RichText::new(format!(
+                                "{}  ({:.0}×{:.0}×{:.0} mm · {rx}×{ry})",
+                                p.name, p.build[0], p.build[1], p.build[2]
+                            ))
+                            .size(11.5)
+                            .color(MUTED),
                         );
+                        if let Some(sl) = &self.slice {
+                            let n = sl.layers.len();
+                            if n > 0 {
+                                let mins = self.settings.estimated_minutes(n);
+                                ui.label(
+                                    egui::RichText::new("·")
+                                        .size(11.5)
+                                        .color(MUTED.linear_multiply(0.5)),
+                                );
+                                ui.label(
+                                    egui::RichText::new(format!(
+                                        "{n} layers · ≈ {:.0}h {:02.0}m",
+                                        (mins / 60.0).floor(),
+                                        mins % 60.0
+                                    ))
+                                    .size(11.5)
+                                    .color(if self.slice_stale() { WARN } else { GOOD }),
+                                );
+                            }
+                        }
+                        if !self.models.is_empty() {
+                            let total_tris: usize =
+                                self.models.iter().map(|m| m.mesh.tris.len()).sum();
+                            let picked = self.selection.len();
+                            let summary = if picked > 0 {
+                                format!(
+                                    "{} {} ({picked} selected · {total_tris} tris)",
+                                    self.models.len(),
+                                    piece_word(self.models.len())
+                                )
+                            } else {
+                                format!(
+                                    "{} {} ({total_tris} tris)",
+                                    self.models.len(),
+                                    piece_word(self.models.len())
+                                )
+                            };
+                            ui.label(
+                                egui::RichText::new("·")
+                                    .size(11.5)
+                                    .color(MUTED.linear_multiply(0.5)),
+                            );
+                            ui.label(egui::RichText::new(summary).size(11.5).color(TEXT));
+                        }
                     });
                 });
             });
@@ -3233,7 +3350,8 @@ impl App {
             .frame(
                 egui::Frame::none()
                     .fill(BAR)
-                    .inner_margin(egui::Margin::symmetric(12.0, 8.0)),
+                    .stroke(egui::Stroke::new(1.0_f32, PANEL_BORDER))
+                    .inner_margin(egui::Margin::symmetric(14.0, 8.0)),
             )
             .show(ctx, |ui| {
                 let n = self.slice.as_ref().map(|s| s.layers.len()).unwrap_or(0);
@@ -3353,15 +3471,17 @@ impl App {
 
     fn tool_strip(&mut self, ctx: &egui::Context) {
         egui::SidePanel::left("tools")
-            .exact_width(66.0)
+            .exact_width(68.0)
             .resizable(false)
             .frame(
                 egui::Frame::none()
                     .fill(BAR)
-                    .inner_margin(egui::Margin::symmetric(5.0, 10.0)),
+                    .stroke(egui::Stroke::new(1.0_f32, PANEL_BORDER))
+                    .inner_margin(egui::Margin::symmetric(6.0, 8.0)),
             )
             .show(ctx, |ui| {
-                let size = egui::vec2(56.0, 46.0);
+                ui.spacing_mut().item_spacing.y = 4.0;
+                let size = egui::vec2(56.0, 42.0);
                 if icon_button(
                     ui,
                     icons::OPEN,
@@ -3375,24 +3495,26 @@ impl App {
                 if icon_button(ui, icons::FIT, "Fit", &FIT.tip("Fit the view"), false, size) {
                     self.fit_view();
                 }
-                if icon_button(
+                let on_prepare = self.tab == Tab::Prepare;
+                if icon_button_when(
                     ui,
+                    on_prepare,
                     icons::VALUES,
                     "Values",
                     &VALUES.tip("The numbers for this piece"),
-                    self.show_values,
+                    self.show_values && on_prepare,
                     size,
                 ) {
                     self.show_values = !self.show_values;
                 }
-                ui.add_space(8.0);
+                strip_divider(ui);
                 for tool in Tool::ALL {
                     if icon_button(
                         ui,
                         tool.icon(),
                         tool.label(),
                         &tool.tip(),
-                        self.tool == tool,
+                        self.tool == tool && (on_prepare || tool == Tool::View),
                         size,
                     ) {
                         self.select_tool(tool);
@@ -3401,7 +3523,7 @@ impl App {
                 // What can be done to the picked pieces: the strip keeps
                 // these next to the tools, so a copy or a mirror does not
                 // mean opening a panel first.
-                ui.add_space(8.0);
+                strip_divider(ui);
                 let any_picked = !self.selection.is_empty();
                 let (copy_tip, mirror_tip) = if any_picked {
                     (
@@ -3432,32 +3554,6 @@ impl App {
                     size,
                 ) {
                     self.mirror_prompt = true;
-                }
-                // the two view modes sit at the foot of the strip
-                let gap = ui.spacing().item_spacing.y;
-                let foot = 2.0 * size.y + gap + 4.0;
-                if ui.available_height() > foot {
-                    ui.add_space(ui.available_height() - foot);
-                }
-                if icon_button(
-                    ui,
-                    icons::CUBE,
-                    "3D",
-                    "The 3D model",
-                    self.mode == ViewMode::Solid,
-                    size,
-                ) {
-                    self.mode = ViewMode::Solid;
-                }
-                if icon_button(
-                    ui,
-                    icons::LAYERS,
-                    "Slices",
-                    "The sliced layers",
-                    self.mode == ViewMode::Sliced,
-                    size,
-                ) {
-                    self.mode = ViewMode::Sliced;
                 }
             });
     }
@@ -3490,12 +3586,13 @@ impl App {
 
     fn side_panel(&mut self, ctx: &egui::Context) {
         egui::SidePanel::right("side")
-            .exact_width(330.0)
+            .exact_width(344.0)
             .resizable(true)
             .frame(
                 egui::Frame::none()
                     .fill(BG)
-                    .inner_margin(egui::Margin::symmetric(10.0, 10.0)),
+                    .stroke(egui::Stroke::new(1.0_f32, PANEL_BORDER))
+                    .inner_margin(egui::Margin::symmetric(12.0, 10.0)),
             )
             .show(ctx, |ui| {
                 // The bottom of the panel is where a wizard is walked, so it
@@ -3526,24 +3623,32 @@ impl App {
     fn step_head(&mut self, ui: &mut egui::Ui) {
         ui.add_space(2.0);
         ui.horizontal(|ui| {
-            ui.label(
-                egui::RichText::new(format!("Step {} of 4", self.tab.number()))
-                    .size(10.5)
-                    .color(ACCENT),
-            );
+            egui::Frame::none()
+                .fill(ACCENT_BG)
+                .rounding(egui::Rounding::same(5.0))
+                .inner_margin(egui::Margin::symmetric(6.0, 2.0))
+                .show(ui, |ui| {
+                    ui.label(
+                        egui::RichText::new(format!("STEP {} OF 4", self.tab.number()))
+                            .size(10.0)
+                            .strong()
+                            .color(egui::Color32::WHITE),
+                    );
+                });
             ui.label(
                 egui::RichText::new(self.tab.purpose())
-                    .size(10.5)
+                    .size(11.0)
                     .color(MUTED),
             );
         });
+        ui.add_space(2.0);
         ui.label(
             egui::RichText::new(self.tab.title())
-                .size(19.0)
+                .size(20.0)
                 .color(TEXT)
                 .strong(),
         );
-        ui.add_space(6.0);
+        ui.add_space(8.0);
     }
 
     /// Back and Next, at the foot of every step.
@@ -3551,8 +3656,9 @@ impl App {
         let back = self.tab.back();
         let next = self.tab.next();
         ui.horizontal(|ui| {
-            let width = (ui.available_width() - 8.0) * 0.5;
-            if nav_button(ui, "Back", PILL, TEXT, width, back.is_some()) {
+            let width = (ui.available_width() - 8.0) * 0.44;
+            let back_label = format!("{}  Back", icons::ARROW_LEFT);
+            if nav_button(ui, &back_label, PILL, TEXT, width, back.is_some()) {
                 if let Some(back) = back {
                     self.open_step(back);
                 }
@@ -3560,149 +3666,223 @@ impl App {
             let walk = ui.available_width();
             match next {
                 Some(next) => {
-                    let label = format!("Next: {}", next.title());
-                    if nav_button(ui, &label, ACCENT_BG, egui::Color32::WHITE, walk, true) {
+                    let label = format!("Next: {}  {}", next.title(), icons::ARROW_RIGHT);
+                    if nav_button(ui, &label, ACCENT, egui::Color32::WHITE, walk, true) {
                         self.open_step(next);
                     }
                 }
                 None => {
-                    nav_button(ui, "Last step", PILL, MUTED, walk, false);
+                    nav_button(
+                        ui,
+                        &format!("{}  Ready to Export", icons::CHECK),
+                        PILL,
+                        MUTED,
+                        walk,
+                        false,
+                    );
                 }
             }
         });
     }
 
     fn prepare_tab(&mut self, ui: &mut egui::Ui) {
-        let mut printer_changed = false;
-        card(ui, "Printer", |ui| {
-            self.printer_picker(ui, "printer_prepare", ui.available_width() - 8.0);
-            if ui
-                .add(
-                    egui::Button::new(egui::RichText::new("+ Duplicate profile").size(12.5))
-                        .fill(PILL)
-                        .rounding(egui::Rounding::same(8.0)),
-                )
-                .clicked()
-            {
-                let mut p = self.printers[self.printer_idx].clone();
-                p.name = format!("{} copy", p.name);
-                self.printers.push(p);
-                let index = self.printers.len() - 1;
-                self.select_printer(index);
-            }
-            let p = &mut self.printers[self.printer_idx];
-            small_label(ui, "Name");
-            printer_changed |= ui
-                .add(egui::TextEdit::singleline(&mut p.name).desired_width(ui.available_width()))
-                .changed();
-            small_label(ui, "Build area (mm)");
+        card(ui, "On the plate", |ui| {
             ui.horizontal(|ui| {
-                printer_changed |= ui
-                    .add(
-                        egui::DragValue::new(&mut p.build[0])
-                            .speed(1.0)
-                            .suffix(" X"),
-                    )
-                    .changed();
-                printer_changed |= ui
-                    .add(
-                        egui::DragValue::new(&mut p.build[1])
-                            .speed(1.0)
-                            .suffix(" Y"),
-                    )
-                    .changed();
-                printer_changed |= ui
-                    .add(
-                        egui::DragValue::new(&mut p.build[2])
-                            .speed(1.0)
-                            .suffix(" Z"),
-                    )
-                    .changed();
-            });
-            small_label(ui, "Native LCD and job format");
-            let (w, h) = p.native_res();
-            let pixel = p.pixel_mm();
-            ui.label(
-                egui::RichText::new(format!(
-                    "{w} × {h} px · {:.4} × {:.4} mm/pixel",
-                    pixel[0], pixel[1]
-                ))
-                .size(11.5)
-                .color(MUTED),
-            );
-            ui.label(
-                egui::RichText::new(format!(
-                    "{} · .{} · mirror {}/{}",
-                    p.format.label(),
-                    p.format.extension(),
-                    if p.mirror[0] { "X" } else { "–" },
-                    if p.mirror[1] { "Y" } else { "–" },
-                ))
-                .size(11.5)
-                .color(ACCENT),
-            );
-            ui.add_space(2.0);
-            ui.label(
-                egui::RichText::new(p.note.clone())
-                    .size(11.5)
-                    .italics()
+                let count = self.models.len();
+                ui.label(
+                    egui::RichText::new(if count == 0 {
+                        "No models loaded yet".to_string()
+                    } else {
+                        format!("{count} {} on the plate", piece_word(count))
+                    })
+                    .size(12.0)
                     .color(MUTED),
-            );
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui
+                        .add(
+                            egui::Button::new(
+                                egui::RichText::new(format!("{} Add Model…", icons::PLUS))
+                                    .size(12.0)
+                                    .color(TEXT),
+                            )
+                            .fill(PILL)
+                            .rounding(egui::Rounding::same(7.0)),
+                        )
+                        .on_hover_text(OPEN.tip("Open an STL or OBJ model"))
+                        .clicked()
+                    {
+                        self.picker.open_models();
+                    }
+                });
+            });
+            if !self.models.is_empty() {
+                ui.add_space(4.0);
+                let mut pick = None;
+                for i in 0..self.models.len() {
+                    let name = self.models[i].mesh.name.clone();
+                    let tris = self.models[i].mesh.tris.len();
+                    let (min, max) = self.models[i].bounds();
+                    let sz = max - min;
+                    let selected = self.selection.contains(i);
+                    let row =
+                        egui::Frame::none()
+                            .fill(if selected { ACCENT_BG } else { PILL })
+                            .stroke(egui::Stroke::new(
+                                1.0_f32,
+                                if selected { ACCENT } else { PILL_BORDER },
+                            ))
+                            .rounding(egui::Rounding::same(8.0))
+                            .inner_margin(egui::Margin::symmetric(10.0, 6.0))
+                            .show(ui, |ui| {
+                                ui.set_width(ui.available_width());
+                                ui.horizontal(|ui| {
+                                    ui.label(egui::RichText::new(icons::CUBE).size(13.0).color(
+                                        if selected {
+                                            egui::Color32::WHITE
+                                        } else {
+                                            ACCENT
+                                        },
+                                    ));
+                                    ui.label(
+                                        egui::RichText::new(name).size(12.5).strong().color(
+                                            if selected { egui::Color32::WHITE } else { TEXT },
+                                        ),
+                                    );
+                                    ui.with_layout(
+                                        egui::Layout::right_to_left(egui::Align::Center),
+                                        |ui| {
+                                            ui.label(
+                                                egui::RichText::new(format!(
+                                                    "{:.0}×{:.0}×{:.0} mm · {tris}t",
+                                                    sz.x, sz.y, sz.z
+                                                ))
+                                                .size(10.5)
+                                                .color(if selected {
+                                                    egui::Color32::from_white_alpha(200)
+                                                } else {
+                                                    MUTED
+                                                }),
+                                            );
+                                        },
+                                    );
+                                });
+                            });
+                    if row.response.interact(egui::Sense::click()).clicked() {
+                        pick = Some(i);
+                    }
+                }
+                if let Some(i) = pick {
+                    self.cancel_gesture();
+                    let additive = ui.input(|i| i.modifiers.shift || i.modifiers.command);
+                    self.selection.click(Some(i), additive);
+                }
+                ui.add_space(2.0);
+                let any_picked = !self.selection.is_empty();
+                let mut select_all = false;
+                let mut remove = false;
+                ui.horizontal(|ui| {
+                    let half = ((ui.available_width() - 6.0) * 0.5).max(50.0);
+                    if ui
+                        .add(
+                            egui::Button::new(egui::RichText::new("Select all").size(12.0))
+                                .fill(PILL)
+                                .rounding(egui::Rounding::same(7.0))
+                                .min_size(egui::vec2(half, 26.0)),
+                        )
+                        .clicked()
+                    {
+                        select_all = true;
+                    }
+                    ui.add_enabled_ui(any_picked, |ui| {
+                        if ui
+                            .add(
+                                egui::Button::new(
+                                    egui::RichText::new(format!("{} Remove", icons::DELETE))
+                                        .size(12.0),
+                                )
+                                .fill(PILL)
+                                .rounding(egui::Rounding::same(7.0))
+                                .min_size(egui::vec2(ui.available_width(), 26.0)),
+                            )
+                            .clicked()
+                        {
+                            remove = true;
+                        }
+                    });
+                });
+                if select_all {
+                    self.cancel_gesture();
+                    self.selection.all(self.models.len());
+                }
+                if remove {
+                    self.delete_selected();
+                }
+            }
         });
-        if printer_changed {
-            self.picture = None;
-            self.layer_tex = None;
-            self.layer_tex_key = None;
-            self.touched();
-        }
 
         card(ui, "Layout", |ui| {
             ui.label(
                 egui::RichText::new(
                     "Spread the pieces out in a tidy grid, with room to peel them off the plate.",
                 )
-                .size(12.5)
+                .size(12.0)
                 .color(MUTED),
             );
-            if accent_button(ui, "Arrange all on the plate", ui.available_width()) {
+            if accent_button(
+                ui,
+                &format!("{}  Arrange all on the plate", icons::GRID),
+                ui.available_width(),
+            ) {
                 self.arrange_all(true);
                 self.fit_view();
             }
-            if ui
-                .add(
-                    egui::Button::new(egui::RichText::new("Centre the selected piece").size(12.5))
+            let half = ((ui.available_width() - 6.0) * 0.5).max(60.0);
+            ui.horizontal(|ui| {
+                if ui
+                    .add(
+                        egui::Button::new(
+                            egui::RichText::new(format!("{} Centre selected", icons::CROSSHAIR))
+                                .size(12.0),
+                        )
+                        .fill(PILL)
+                        .rounding(egui::Rounding::same(8.0))
+                        .min_size(egui::vec2(half, 28.0)),
+                    )
+                    .on_hover_text("Centre the primary selected piece on the build plate")
+                    .clicked()
+                {
+                    self.centre_selected();
+                }
+                if ui
+                    .add(
+                        egui::Button::new(
+                            egui::RichText::new(format!("{} Align & space…", icons::ALIGN))
+                                .size(12.0),
+                        )
                         .fill(PILL)
                         .rounding(egui::Rounding::same(8.0))
                         .min_size(egui::vec2(ui.available_width(), 28.0)),
-                )
-                .clicked()
-            {
-                self.centre_selected();
-            }
+                    )
+                    .on_hover_text(
+                        "Align two or more picked pieces, distribute their centres, or set equal gaps",
+                    )
+                    .clicked()
+                {
+                    self.cancel_gesture();
+                    self.show_align = true;
+                }
+            });
 
             if ui
                 .add(
-                    egui::Button::new(egui::RichText::new("Align & space selected…").size(12.5))
-                        .fill(PILL)
-                        .rounding(egui::Rounding::same(8.0))
-                        .min_size(egui::vec2(ui.available_width(), 28.0)),
-                )
-                .on_hover_text(
-                    "Align two or more picked pieces, distribute their centres, or set equal gaps",
-                )
-                .clicked()
-            {
-                self.cancel_gesture();
-                self.show_align = true;
-            }
-
-            ui.add_space(2.0);
-            if ui
-                .add(
-                    egui::Button::new(egui::RichText::new("Drop onto the plate").size(13.5))
-                        .fill(PILL)
-                        .rounding(egui::Rounding::same(8.0))
-                        .min_size(egui::vec2(ui.available_width(), 30.0)),
+                    egui::Button::new(
+                        egui::RichText::new(format!("{}  Drop onto the plate", icons::DROP))
+                            .size(12.5),
+                    )
+                    .fill(PILL)
+                    .rounding(egui::Rounding::same(8.0))
+                    .min_size(egui::vec2(ui.available_width(), 28.0)),
                 )
                 .on_hover_text(
                     "Lower the picked pieces, or everything, until each one touches the plate",
@@ -3713,7 +3893,7 @@ impl App {
             }
             ui.label(
                 egui::RichText::new("Pieces sit on the plate here; the support run lifts them by the gap when it needs to.")
-                    .size(11.5)
+                    .size(11.0)
                     .color(MUTED),
             );
         });
@@ -3722,12 +3902,17 @@ impl App {
             if self.models.is_empty() {
                 ui.label(
                     egui::RichText::new("Nothing on the plate yet.")
-                        .size(12.5)
+                        .size(12.0)
                         .color(MUTED),
                 );
                 return;
             }
             let Some(idx) = self.selection.primary() else {
+                ui.label(
+                    egui::RichText::new("Click a piece on the plate or in the list above to inspect or transform it.")
+                        .size(12.0)
+                        .color(MUTED),
+                );
                 return;
             };
             let picked = self.selection.len();
@@ -3736,7 +3921,22 @@ impl App {
             } else {
                 self.models[idx].mesh.name.clone()
             };
-            ui.label(egui::RichText::new(title).size(13.5).color(TEXT).strong());
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new(title).size(13.5).color(TEXT).strong());
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let (min, max) = self.models[idx].bounds();
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "{:.1} × {:.1} × {:.1} mm",
+                            max.x - min.x,
+                            max.y - min.y,
+                            max.z - min.z
+                        ))
+                        .size(11.0)
+                        .color(ACCENT),
+                    );
+                });
+            });
             // What can be done to the piece as a whole. A mirror is a placement,
             // not a new mesh, so it can be flipped back and forth freely.
             ui.horizontal(|ui| {
@@ -3777,6 +3977,21 @@ impl App {
             if self.models.get(idx).is_none() {
                 return;
             }
+            // Inline tool selector pills so you don't have to reach across to the left strip
+            ui.add_space(2.0);
+            ui.horizontal(|ui| {
+                let w = ((ui.available_width() - 18.0) / 4.0).max(48.0);
+                for tool in Tool::ALL {
+                    if pill_button(
+                        ui,
+                        &format!("{} {}", tool.icon(), tool.label()),
+                        self.tool == tool,
+                        egui::vec2(w, 26.0),
+                    ) {
+                        self.select_tool(tool);
+                    }
+                }
+            });
             let mut changed = false;
             let mut turn_delta = None;
             let mut drop = false;
@@ -3785,24 +4000,24 @@ impl App {
                 match self.tool {
                     Tool::View => {
                         ui.label(
-                            egui::RichText::new("Pick Move, Turn or Size on the left tool strip.")
-                                .size(11.5)
-                                .color(MUTED),
+                            egui::RichText::new(
+                                "Pick Move (G), Turn (R) or Scale (S) to show gizmo handles, or edit numbers in the floating Values card.",
+                            )
+                            .size(11.5)
+                            .color(MUTED),
                         );
                     }
                     Tool::Move => {
                         ui.horizontal(|ui| {
-                            ui.label(egui::RichText::new("X").size(12.5).color(MUTED));
+                            ui.label(egui::RichText::new("X").size(12.0).color(AXIS_COL[0]));
                             changed |= ui
                                 .add(egui::DragValue::new(&mut t.pos.x).speed(0.5).suffix(" mm"))
                                 .changed();
-                            ui.label(egui::RichText::new("Y").size(12.5).color(MUTED));
+                            ui.label(egui::RichText::new("Y").size(12.0).color(AXIS_COL[1]));
                             changed |= ui
                                 .add(egui::DragValue::new(&mut t.pos.y).speed(0.5).suffix(" mm"))
                                 .changed();
-                        });
-                        ui.horizontal(|ui| {
-                            ui.label(egui::RichText::new("Z").size(12.5).color(MUTED));
+                            ui.label(egui::RichText::new("Z").size(12.0).color(AXIS_COL[2]));
                             changed |= ui
                                 .add(egui::DragValue::new(&mut t.pos.z).speed(0.2).suffix(" mm"))
                                 .changed();
@@ -3815,15 +4030,15 @@ impl App {
                         let mut z = before.z;
                         let mut turned = false;
                         ui.horizontal(|ui| {
-                            ui.label(egui::RichText::new("X").size(12.5).color(MUTED));
+                            ui.label(egui::RichText::new("X").size(12.0).color(AXIS_COL[0]));
                             turned |= ui
                                 .add(egui::DragValue::new(&mut x).speed(1.0).suffix("°"))
                                 .changed();
-                            ui.label(egui::RichText::new("Y").size(12.5).color(MUTED));
+                            ui.label(egui::RichText::new("Y").size(12.0).color(AXIS_COL[1]));
                             turned |= ui
                                 .add(egui::DragValue::new(&mut y).speed(1.0).suffix("°"))
                                 .changed();
-                            ui.label(egui::RichText::new("Z").size(12.5).color(MUTED));
+                            ui.label(egui::RichText::new("Z").size(12.0).color(AXIS_COL[2]));
                             turned |= ui
                                 .add(egui::DragValue::new(&mut z).speed(1.0).suffix("°"))
                                 .changed();
@@ -3837,7 +4052,7 @@ impl App {
                                 egui::RichText::new(
                                     "Every picked piece turns about its own centre.",
                                 )
-                                .size(11.5)
+                                .size(11.0)
                                 .color(MUTED),
                             );
                         }
@@ -3849,7 +4064,7 @@ impl App {
                         let mut s = t.scale.x;
                         ui.checkbox(
                             &mut linked,
-                            egui::RichText::new("Same on every side").size(12.5),
+                            egui::RichText::new("Same on every side").size(12.0),
                         );
                         if linked {
                             if ui
@@ -3874,7 +4089,7 @@ impl App {
                 }
                 if ui
                     .add(
-                        egui::Button::new(egui::RichText::new("Sit on the plate").size(12.5))
+                        egui::Button::new(egui::RichText::new("Sit on the plate").size(12.0))
                             .fill(PILL)
                             .rounding(egui::Rounding::same(8.0))
                             .min_size(egui::vec2(ui.available_width(), 26.0)),
@@ -3884,16 +4099,6 @@ impl App {
                     drop = true;
                 }
                 let (min, max) = self.models[idx].bounds();
-                ui.label(
-                    egui::RichText::new(format!(
-                        "{:.1} × {:.1} × {:.1} mm",
-                        max.x - min.x,
-                        max.y - min.y,
-                        max.z - min.z
-                    ))
-                    .size(11.5)
-                    .color(MUTED),
-                );
                 let build = self.printers[self.printer_idx].build;
                 let size = max - min;
                 let too_big = size.x > build[0] || size.y > build[1] || size.z > build[2];
@@ -3901,7 +4106,8 @@ impl App {
                     ui.add_space(3.0);
                     ui.label(
                         egui::RichText::new(format!(
-                            "Bigger than the plate ({} × {} × {} mm).",
+                            "{} Bigger than the plate ({} × {} × {} mm).",
+                            icons::WARNING,
                             build[0].round(),
                             build[1].round(),
                             build[2].round()
@@ -3911,7 +4117,7 @@ impl App {
                     );
                     if ui
                         .add(
-                            egui::Button::new(egui::RichText::new("Scale down to fit").size(12.5))
+                            egui::Button::new(egui::RichText::new("Scale down to fit").size(12.0))
                                 .fill(PILL)
                                 .rounding(egui::Rounding::same(8.0))
                                 .min_size(egui::vec2(ui.available_width(), 26.0)),
@@ -3950,58 +4156,98 @@ impl App {
             }
         });
 
-        card(ui, "On the plate", |ui| {
-            if self.models.is_empty() {
-                ui.label(
-                    egui::RichText::new("No models loaded.")
-                        .size(12.5)
-                        .color(MUTED),
-                );
-            }
-            let mut pick = None;
-            for i in 0..self.models.len() {
-                let name = self.models[i].mesh.name.clone();
-                let selected = self.selection.contains(i);
-                let row = egui::Frame::none()
-                    .fill(if selected { ACCENT_BG } else { PILL })
-                    .rounding(egui::Rounding::same(8.0))
-                    .inner_margin(egui::Margin::symmetric(8.0, 5.0))
-                    .show(ui, |ui| {
-                        ui.set_width(ui.available_width());
-                        ui.horizontal(|ui| {
-                            ui.label(egui::RichText::new(name).size(12.5).color(if selected {
-                                egui::Color32::WHITE
-                            } else {
-                                TEXT
-                            }));
-                        });
-                    });
-                if row.response.interact(egui::Sense::click()).clicked() {
-                    pick = Some(i);
-                }
-            }
-            if let Some(i) = pick {
-                self.cancel_gesture();
-                let additive = ui.input(|i| i.modifiers.shift || i.modifiers.command);
-                self.selection.click(Some(i), additive);
-            }
-            let mut remove = false;
-            ui.horizontal(|ui| {
+        let mut printer_changed = false;
+        card(ui, "Printer", |ui| {
+            self.printer_picker(ui, "printer_prepare", ui.available_width() - 8.0);
+            let p = &self.printers[self.printer_idx];
+            let (w, h) = p.native_res();
+            let pixel = p.pixel_mm();
+            ui.label(
+                egui::RichText::new(format!(
+                    "{:.1} × {:.1} × {:.0} mm  ·  {w} × {h} px ({:.3} mm/px)",
+                    p.build[0], p.build[1], p.build[2], pixel[0]
+                ))
+                .size(11.5)
+                .color(MUTED),
+            );
+            ui.label(
+                egui::RichText::new(format!(
+                    "{} · .{} · mirror {}/{}",
+                    p.format.label(),
+                    p.format.extension(),
+                    if p.mirror[0] { "X" } else { "–" },
+                    if p.mirror[1] { "Y" } else { "–" },
+                ))
+                .size(11.5)
+                .color(ACCENT),
+            );
+            egui::CollapsingHeader::new(
+                egui::RichText::new("Customize printer profile")
+                    .size(11.5)
+                    .color(MUTED),
+            )
+            .id_salt("customize_printer_profile")
+            .show(ui, |ui| {
                 if ui
                     .add(
-                        egui::Button::new(egui::RichText::new("Remove").size(12.5))
+                        egui::Button::new(egui::RichText::new("+ Duplicate profile").size(12.0))
                             .fill(PILL)
-                            .rounding(egui::Rounding::same(8.0)),
+                            .rounding(egui::Rounding::same(7.0)),
                     )
                     .clicked()
                 {
-                    remove = true;
+                    let mut p = self.printers[self.printer_idx].clone();
+                    p.name = format!("{} copy", p.name);
+                    self.printers.push(p);
+                    let index = self.printers.len() - 1;
+                    self.select_printer(index);
                 }
+                let p = &mut self.printers[self.printer_idx];
+                small_label(ui, "Name");
+                printer_changed |= ui
+                    .add(
+                        egui::TextEdit::singleline(&mut p.name).desired_width(ui.available_width()),
+                    )
+                    .changed();
+                small_label(ui, "Build area (mm)");
+                ui.horizontal(|ui| {
+                    printer_changed |= ui
+                        .add(
+                            egui::DragValue::new(&mut p.build[0])
+                                .speed(1.0)
+                                .suffix(" X"),
+                        )
+                        .changed();
+                    printer_changed |= ui
+                        .add(
+                            egui::DragValue::new(&mut p.build[1])
+                                .speed(1.0)
+                                .suffix(" Y"),
+                        )
+                        .changed();
+                    printer_changed |= ui
+                        .add(
+                            egui::DragValue::new(&mut p.build[2])
+                                .speed(1.0)
+                                .suffix(" Z"),
+                        )
+                        .changed();
+                });
+                ui.add_space(2.0);
+                ui.label(
+                    egui::RichText::new(p.note.clone())
+                        .size(11.0)
+                        .italics()
+                        .color(MUTED),
+                );
             });
-            if remove {
-                self.delete_selected();
-            }
         });
+        if printer_changed {
+            self.picture = None;
+            self.layer_tex = None;
+            self.layer_tex_key = None;
+            self.touched();
+        }
     }
 
     fn support_tab(&mut self, ui: &mut egui::Ui) {
@@ -4158,7 +4404,11 @@ impl App {
             let can_grow = self.settings.supports.enabled && self.support_job.is_none();
             let grown = !self.support.is_empty();
             ui.add_enabled_ui(can_grow, |ui| {
-                if accent_button(ui, "Generate Supports", ui.available_width()) {
+                if accent_button(
+                    ui,
+                    &format!("{}  Generate Supports", icons::MAGIC),
+                    ui.available_width(),
+                ) {
                     auto_all = true;
                 }
             });
@@ -4549,12 +4799,13 @@ impl App {
     }
 
     fn slice_tab(&mut self, ui: &mut egui::Ui) {
+        let mut changed = false;
         card(ui, "View", |ui| {
             let width = ((ui.available_width() - 6.0) * 0.5).max(50.0);
             ui.horizontal(|ui| {
                 if pill_button(
                     ui,
-                    "3D",
+                    &format!("{}  3D Cross-Section", icons::CUBE),
                     self.mode == ViewMode::Solid,
                     egui::vec2(width, 28.0),
                 ) {
@@ -4562,7 +4813,7 @@ impl App {
                 }
                 if pill_button(
                     ui,
-                    "Slices",
+                    &format!("{}  Sliced Contours", icons::LAYERS),
                     self.mode == ViewMode::Sliced,
                     egui::vec2(width, 28.0),
                 ) {
@@ -4591,28 +4842,33 @@ impl App {
             ui.add_space(5.0);
             ui.horizontal(|ui| {
                 ui.label(
-                    egui::RichText::new(format!("layer {} of {}", cur + 1, n))
-                        .size(11.5)
+                    egui::RichText::new(format!("Layer {} of {}", cur + 1, n))
+                        .size(12.0)
+                        .strong()
                         .color(TEXT),
                 );
+                if self.playback.playing {
+                    ui.label(egui::RichText::new("· playing").size(11.0).color(ACCENT));
+                }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.label(
-                        egui::RichText::new(format!("{z:.2} mm"))
+                        egui::RichText::new(format!("z = {z:.2} mm"))
                             .size(11.5)
-                            .color(MUTED),
+                            .color(ACCENT),
                     );
                 });
             });
-            if self.playback.playing {
-                ui.label(egui::RichText::new("playing").size(10.5).color(ACCENT));
-            }
         });
 
         card(ui, "Slice", |ui| {
             let slicing = self.slice_job.is_some();
             let growing = self.support_job.is_some();
             ui.add_enabled_ui(!slicing && !growing, |ui| {
-                if accent_button(ui, "Slice now", ui.available_width()) {
+                if accent_button(
+                    ui,
+                    &format!("{}  Slice now", icons::LAYERS),
+                    ui.available_width(),
+                ) {
                     self.start_slice();
                 }
             });
@@ -4623,14 +4879,18 @@ impl App {
             }
             if self.slice_stale() {
                 ui.label(
-                    egui::RichText::new("The plate has changed since this slice.")
-                        .size(10.5)
-                        .color(ACCENT),
+                    egui::RichText::new(format!(
+                        "{} The plate or settings changed since this slice.",
+                        icons::WARNING
+                    ))
+                    .size(11.0)
+                    .color(WARN),
                 );
             }
             if let Some(sl) = &self.slice {
                 let n = sl.layers.len();
                 let mins = self.settings.estimated_minutes(n);
+                ui.add_space(2.0);
                 ui.horizontal(|ui| {
                     ui.label(
                         egui::RichText::new(format!("{n}"))
@@ -4642,7 +4902,8 @@ impl App {
                     ui.add_space(10.0);
                     ui.label(
                         egui::RichText::new(format!(
-                            "≈ {:.0} h {:.0} min",
+                            "{} ≈ {:.0} h {:.0} min",
+                            icons::TIMER,
                             (mins / 60.0).floor(),
                             mins % 60.0
                         ))
@@ -4652,6 +4913,100 @@ impl App {
                 });
             }
         });
+
+        card(ui, "Layer & exposure", |ui| {
+            changed |= self.layer_exposure_fields(ui);
+        });
+        if changed {
+            self.settings_touched();
+        }
+    }
+
+    fn layer_exposure_fields(&mut self, ui: &mut egui::Ui) -> bool {
+        let mut changed = false;
+        changed |= le_row(
+            ui,
+            "Layer height",
+            &mut self.settings.layer_height,
+            0.01..=0.2,
+            0.005,
+            " mm",
+            3,
+        );
+        changed |= le_row(
+            ui,
+            "Initial exposure",
+            &mut self.settings.bottom_exposure,
+            5.0..=90.0,
+            0.5,
+            " s",
+            1,
+        );
+        changed |= le_row(
+            ui,
+            "Exposure time",
+            &mut self.settings.exposure,
+            0.5..=15.0,
+            0.1,
+            " s",
+            1,
+        );
+        changed |= le_row(
+            ui,
+            "Rising height",
+            &mut self.settings.rising_height,
+            0.0..=40.0,
+            0.5,
+            " mm",
+            1,
+        );
+        changed |= le_row(
+            ui,
+            "Motor speed",
+            &mut self.settings.motor_speed,
+            20.0..=600.0,
+            5.0,
+            " mm/min",
+            1,
+        );
+        changed |= le_row(
+            ui,
+            "Light-off delay",
+            &mut self.settings.light_off_delay,
+            0.0..=20.0,
+            0.1,
+            " s",
+            1,
+        );
+        let before_bottom = self.settings.bottom_layers;
+        ui.label(
+            egui::RichText::new("Bottom exposure layers")
+                .size(12.0)
+                .color(TEXT),
+        );
+        changed |= ui
+            .horizontal(|ui| {
+                let slider_w = (ui.available_width() - 84.0).max(30.0);
+                let mut row = ui
+                    .add_sized(
+                        egui::vec2(slider_w, 22.0),
+                        egui::Slider::new(&mut self.settings.bottom_layers, 0..=20)
+                            .show_value(false)
+                            .step_by(1.0),
+                    )
+                    .changed();
+                row |= ui
+                    .add_sized(
+                        egui::vec2(78.0, 20.0),
+                        egui::DragValue::new(&mut self.settings.bottom_layers)
+                            .speed(1.0)
+                            .range(0..=20),
+                    )
+                    .changed();
+                row && self.settings.bottom_layers != before_bottom
+            })
+            .inner;
+        changed
     }
 
     /// The mask of the layer on show, one byte per texel, or nothing when the
@@ -4782,9 +5137,25 @@ impl App {
                     native.1,
                     output_format.extension()
                 ))
-                .size(12.5)
+                .size(12.0)
                 .color(ACCENT),
             );
+            if let Some(sl) = &self.slice {
+                let n = sl.layers.len();
+                if n > 0 {
+                    let mins = self.settings.estimated_minutes(n);
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "{n} layers ({:.3} mm) · ≈ {:.0} h {:.0} min",
+                            self.settings.layer_height,
+                            (mins / 60.0).floor(),
+                            mins % 60.0
+                        ))
+                        .size(11.5)
+                        .color(GOOD),
+                    );
+                }
+            }
             if x1_pixel_pair {
                 ui.label(
                     egui::RichText::new(
@@ -4823,7 +5194,11 @@ impl App {
             );
             ui.add_space(6.0);
             ui.add_enabled_ui(ready, |ui| {
-                if accent_button(ui, "Export job file…", ui.available_width()) {
+                if accent_button(
+                    ui,
+                    &format!("{}  Export job file…", icons::EXPORT),
+                    ui.available_width(),
+                ) {
                     self.picker.export_job(
                         &self.export.stem,
                         output_format.extension(),
@@ -4843,94 +5218,13 @@ impl App {
                 egui::RichText::new(
                     "The LCD resolution always stays native. Format choices are limited to those accepted by this printer profile.",
                 )
-                .size(11.5)
+                .size(11.0)
                 .color(MUTED),
             );
         });
 
         card(ui, "Layer & exposure", |ui| {
-            changed |= le_row(
-                ui,
-                "Layer height",
-                &mut self.settings.layer_height,
-                0.01..=0.2,
-                0.005,
-                " mm",
-                3,
-            );
-            changed |= le_row(
-                ui,
-                "Initial exposure",
-                &mut self.settings.bottom_exposure,
-                5.0..=90.0,
-                0.5,
-                " s",
-                1,
-            );
-            changed |= le_row(
-                ui,
-                "Exposure time",
-                &mut self.settings.exposure,
-                0.5..=15.0,
-                0.1,
-                " s",
-                1,
-            );
-            changed |= le_row(
-                ui,
-                "Rising height",
-                &mut self.settings.rising_height,
-                0.0..=40.0,
-                0.5,
-                " mm",
-                1,
-            );
-            changed |= le_row(
-                ui,
-                "Motor speed",
-                &mut self.settings.motor_speed,
-                20.0..=600.0,
-                5.0,
-                " mm/min",
-                1,
-            );
-            changed |= le_row(
-                ui,
-                "Light-off delay",
-                &mut self.settings.light_off_delay,
-                0.0..=20.0,
-                0.1,
-                " s",
-                1,
-            );
-            // Bottom layers is a count, not a measure.
-            ui.label(
-                egui::RichText::new("Bottom exposure layers")
-                    .size(12.5)
-                    .color(TEXT),
-            );
-            changed |= ui
-                .horizontal(|ui| {
-                    let slider_w = (ui.available_width() - 84.0).max(30.0);
-                    let mut row = ui
-                        .add_sized(
-                            egui::vec2(slider_w, 22.0),
-                            egui::Slider::new(&mut self.settings.bottom_layers, 0..=20)
-                                .show_value(false)
-                                .step_by(1.0),
-                        )
-                        .changed();
-                    row |= ui
-                        .add_sized(
-                            egui::vec2(78.0, 20.0),
-                            egui::DragValue::new(&mut self.settings.bottom_layers)
-                                .speed(1.0)
-                                .range(0..=20),
-                        )
-                        .changed();
-                    row
-                })
-                .inner;
+            changed |= self.layer_exposure_fields(ui);
         });
 
         card(ui, "Export", |ui| {
@@ -5038,12 +5332,20 @@ impl App {
                 let pointer = raw_pointer.in_view(rect);
                 let navigation = nav_cube::NavCube::new(&probe, rect);
                 let over_navigation = navigation.contains(raw_pointer.pos);
-                // The lens chips are painted last, over the picture, but their
-                // boxes are known now: a click on one must not also turn or
-                // pick the plate behind it.
-                let over_chips = raw_pointer
-                    .pos
-                    .is_some_and(|p| lens_chips(rect).iter().any(|(chip, _)| chip.contains(p)));
+                // The lens and view-mode chips are painted last, over the picture,
+                // but their boxes are known now: a click on one must not also turn
+                // or pick the plate behind it.
+                let empty_cta = if self.models.is_empty() {
+                    Some(empty_plate_cta_rect(rect))
+                } else {
+                    None
+                };
+                let over_chips = raw_pointer.pos.is_some_and(|p| {
+                    viewport_chips(rect)
+                        .iter()
+                        .any(|(chip, _)| chip.contains(p))
+                        || empty_cta.is_some_and(|r| r.contains(p))
+                });
                 let over_controls = over_navigation || over_chips;
                 let drag_active = self.input.is_dragging();
                 let face_click = if raw_pointer.primary_pressed && !drag_active {
@@ -5234,81 +5536,169 @@ impl App {
                 // clicks before they can select a model behind it.
                 navigation.paint(&painter, raw_pointer.pos);
 
-                // The lens chips keep the corner to themselves.
-                for (chip, orthographic) in lens_chips(rect) {
-                    let hint = if orthographic {
-                        "Orthographic: every piece keeps its size, however far away it is"
-                    } else {
-                        "Perspective: the near pieces look bigger (the default)"
-                    };
-                    let on = self.cam.ortho == orthographic;
-                    let response = ui
-                        .interact(
-                            chip,
-                            egui::Id::new("lens_chip").with(orthographic),
-                            egui::Sense::click(),
-                        )
-                        .on_hover_text(hint);
-                    let painter = ui.painter_at(chip);
-                    // Two joined tabs rather than detached pills: the outer
-                    // corners stay rounded, the seam between them is square.
-                    let rounding = if orthographic {
-                        egui::Rounding {
-                            nw: 0.0,
-                            ne: 5.0,
-                            sw: 0.0,
-                            se: 5.0,
-                        }
-                    } else {
-                        egui::Rounding {
-                            nw: 5.0,
-                            ne: 0.0,
-                            sw: 5.0,
-                            se: 0.0,
-                        }
-                    };
-                    painter.rect_filled(
-                        chip,
-                        rounding,
-                        if on {
-                            ACCENT_BG
-                        } else if response.hovered() {
-                            HOVER
-                        } else {
-                            egui::Color32::from_black_alpha(120)
-                        },
-                    );
-                    painter.text(
-                        chip.center(),
-                        egui::Align2::CENTER_CENTER,
-                        if orthographic {
-                            "Orthographic"
-                        } else {
-                            "Perspective"
-                        },
-                        egui::FontId::proportional(11.0),
-                        if on { egui::Color32::WHITE } else { MUTED },
-                    );
-                    if response.hovered() {
-                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                    }
-                    if response.clicked() {
-                        self.cam.ortho = orthographic;
-                        self.status = if orthographic {
-                            "Orthographic view".into()
-                        } else {
-                            "Perspective view".into()
+                // The lens and view-mode chips keep the corner to themselves.
+                // Paint inactive chips first so the active chip's accent border
+                // is never overwritten at the shared seam.
+                let chips = viewport_chips(rect);
+                let mut hovered_chip = false;
+                let mut clicked_chip = None;
+                for pass_active in [false, true] {
+                    for (chip, kind) in chips {
+                        let (icon, label, hint, on, left_half) = match kind {
+                            ViewportChip::Perspective => (
+                                icons::PERSPECTIVE,
+                                "Perspective",
+                                "Perspective: near pieces look bigger (default)",
+                                !self.cam.ortho,
+                                true,
+                            ),
+                            ViewportChip::Orthographic => (
+                                icons::ORTHOGRAPHIC,
+                                "Orthographic",
+                                "Orthographic: every piece keeps its size, however far away it is",
+                                self.cam.ortho,
+                                false,
+                            ),
+                            ViewportChip::Solid => (
+                                icons::CUBE,
+                                "3D",
+                                "3D shaded model and support view",
+                                self.mode == ViewMode::Solid,
+                                true,
+                            ),
+                            ViewportChip::Sliced => (
+                                icons::LAYERS,
+                                "Slices",
+                                "Sliced layer contours view",
+                                self.mode == ViewMode::Sliced,
+                                false,
+                            ),
                         };
+                        if on != pass_active {
+                            continue;
+                        }
+                        let response = ui
+                            .interact(
+                                chip,
+                                egui::Id::new("viewport_chip").with(kind),
+                                egui::Sense::click(),
+                            )
+                            .on_hover_text(hint);
+                        let rounding = if left_half {
+                            egui::Rounding {
+                                nw: 6.0,
+                                ne: 0.0,
+                                sw: 6.0,
+                                se: 0.0,
+                            }
+                        } else {
+                            egui::Rounding {
+                                nw: 0.0,
+                                ne: 6.0,
+                                sw: 0.0,
+                                se: 6.0,
+                            }
+                        };
+                        painter.rect(
+                            chip,
+                            rounding,
+                            if on {
+                                ACCENT_BG
+                            } else if response.hovered() {
+                                HOVER
+                            } else {
+                                egui::Color32::from_rgba_unmultiplied(18, 20, 26, 205)
+                            },
+                            egui::Stroke::new(1.0_f32, if on { ACCENT } else { CARD_BORDER }),
+                        );
+                        painter.text(
+                            chip.center(),
+                            egui::Align2::CENTER_CENTER,
+                            format!("{icon} {label}"),
+                            egui::FontId::proportional(11.0),
+                            if on { egui::Color32::WHITE } else { MUTED },
+                        );
+                        if response.hovered() {
+                            hovered_chip = true;
+                        }
+                        if response.clicked() {
+                            clicked_chip = Some(kind);
+                        }
+                    }
+                }
+                if hovered_chip {
+                    ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                }
+                if let Some(kind) = clicked_chip {
+                    match kind {
+                        ViewportChip::Perspective => {
+                            self.cam.ortho = false;
+                            self.status = "Perspective view".into();
+                        }
+                        ViewportChip::Orthographic => {
+                            self.cam.ortho = true;
+                            self.status = "Orthographic view".into();
+                        }
+                        ViewportChip::Solid => {
+                            self.mode = ViewMode::Solid;
+                            self.status = "3D model view".into();
+                        }
+                        ViewportChip::Sliced => {
+                            self.mode = ViewMode::Sliced;
+                            self.status = "Sliced layers view".into();
+                        }
                     }
                 }
                 if self.models.is_empty() {
+                    let card_rect =
+                        egui::Rect::from_center_size(rect.center(), egui::vec2(310.0, 126.0));
+                    painter.rect(
+                        card_rect,
+                        egui::Rounding::same(14.0),
+                        egui::Color32::from_rgba_unmultiplied(24, 27, 34, 215),
+                        egui::Stroke::new(1.0_f32, CARD_BORDER),
+                    );
                     painter.text(
-                        rect.center(),
+                        egui::pos2(card_rect.center().x, card_rect.top() + 26.0),
                         egui::Align2::CENTER_CENTER,
-                        "Open an STL or OBJ file to start (Ctrl+O)",
-                        egui::FontId::proportional(16.0),
+                        format!("{}  Drop STL or OBJ files onto the plate", icons::CUBE),
+                        egui::FontId::proportional(14.0),
+                        TEXT,
+                    );
+                    painter.text(
+                        egui::pos2(card_rect.center().x, card_rect.top() + 48.0),
+                        egui::Align2::CENTER_CENTER,
+                        "or open a model file to begin preparing your print",
+                        egui::FontId::proportional(11.5),
                         MUTED,
                     );
+                    let cta = empty_plate_cta_rect(rect);
+                    let cta_resp = ui
+                        .interact(cta, egui::Id::new("empty_plate_open"), egui::Sense::click())
+                        .on_hover_text(OPEN.tip("Open an STL or OBJ model"));
+                    painter.rect(
+                        cta,
+                        egui::Rounding::same(8.0),
+                        if cta_resp.hovered() {
+                            ACCENT.gamma_multiply(1.12)
+                        } else {
+                            ACCENT
+                        },
+                        egui::Stroke::NONE,
+                    );
+                    painter.text(
+                        cta.center(),
+                        egui::Align2::CENTER_CENTER,
+                        format!("{}  Open Model… (Ctrl+O)", icons::OPEN),
+                        egui::FontId::proportional(12.5),
+                        egui::Color32::WHITE,
+                    );
+                    if cta_resp.hovered() {
+                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                    }
+                    if cta_resp.clicked() {
+                        self.picker.open_models();
+                    }
                 }
             });
     }
@@ -5383,9 +5773,7 @@ impl App {
             self.delete_selected();
         }
         if let Some(tool) = pressed.tool {
-            if self.tab == Tab::Prepare {
-                self.select_tool(tool);
-            }
+            self.select_tool(tool);
         }
     }
 
@@ -6195,8 +6583,13 @@ fn icon_button_inner(ui: &mut egui::Ui, button: StripButton<'_>, size: egui::Vec
         egui::Color32::TRANSPARENT
     };
     if bg != egui::Color32::TRANSPARENT {
-        ui.painter()
-            .rect_filled(rect.shrink(1.5), egui::Rounding::same(8.0), bg);
+        let box_rect = rect.shrink(1.5);
+        ui.painter().rect(
+            box_rect,
+            egui::Rounding::same(8.0),
+            bg,
+            egui::Stroke::new(1.0_f32, if selected { ACCENT } else { PILL_BORDER }),
+        );
     }
     let ink = colour.unwrap_or(if !enabled {
         MUTED.linear_multiply(0.45)
@@ -6274,20 +6667,26 @@ fn snap_angle(deg: f32, snapped: bool, step: f32) -> f32 {
 fn card(ui: &mut egui::Ui, title: &str, body: impl FnOnce(&mut egui::Ui)) {
     egui::Frame::none()
         .fill(CARD)
+        .stroke(egui::Stroke::new(1.0_f32, CARD_BORDER))
         .rounding(egui::Rounding::same(12.0))
         .inner_margin(egui::Margin {
-            left: 12.0,
-            right: 20.0,
-            top: 10.0,
-            bottom: 10.0,
+            left: 14.0,
+            right: 16.0,
+            top: 11.0,
+            bottom: 11.0,
         })
         .show(ui, |ui| {
-            ui.set_width((ui.available_width() - 4.0).max(0.0));
-            ui.label(egui::RichText::new(title).size(10.5).strong().color(MUTED));
+            ui.set_width((ui.available_width() - 2.0).max(0.0));
+            ui.label(
+                egui::RichText::new(title.to_uppercase())
+                    .size(10.5)
+                    .strong()
+                    .color(MUTED),
+            );
             ui.add_space(6.0);
             body(ui);
         });
-    ui.add_space(8.0);
+    ui.add_space(10.0);
 }
 
 fn small_label(ui: &mut egui::Ui, text: &str) {
@@ -6302,6 +6701,10 @@ fn pill_button(ui: &mut egui::Ui, label: &str, selected: bool, size: egui::Vec2)
         MUTED
     }))
     .fill(if selected { ACCENT_BG } else { PILL })
+    .stroke(egui::Stroke::new(
+        1.0_f32,
+        if selected { ACCENT } else { PILL_BORDER },
+    ))
     .rounding(egui::Rounding::same(8.0))
     .min_size(size);
     ui.add(btn).clicked()
@@ -6312,11 +6715,12 @@ fn accent_button(ui: &mut egui::Ui, label: &str, width: f32) -> bool {
         egui::Button::new(
             egui::RichText::new(label)
                 .size(13.5)
+                .strong()
                 .color(egui::Color32::WHITE),
         )
         .fill(ACCENT)
         .rounding(egui::Rounding::same(8.0))
-        .min_size(egui::vec2(width.max(60.0), 32.0)),
+        .min_size(egui::vec2(width.max(60.0), 34.0)),
     )
     .clicked()
 }
@@ -6334,7 +6738,8 @@ fn le_row(
     decimals: usize,
 ) -> bool {
     const INPUT: f32 = 78.0;
-    ui.label(egui::RichText::new(name).size(12.5).color(TEXT));
+    let before = *value;
+    ui.label(egui::RichText::new(name).size(12.0).color(TEXT));
     ui.horizontal(|ui| {
         let slider_w = (ui.available_width() - INPUT - 6.0).max(30.0);
         let mut changed = ui
@@ -6357,54 +6762,122 @@ fn le_row(
             )
             .changed();
         ui.add_space(6.0);
-        changed
+        changed && (*value - before).abs() > 1e-6
     })
     .inner
 }
 
-/// One step of the wizard: its number in a small badge, then its name.
-fn step_button(ui: &mut egui::Ui, selected: bool, step: Tab) -> bool {
+/// A subtle horizontal divider between groups of tool buttons on the left strip.
+fn strip_divider(ui: &mut egui::Ui) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(56.0, 5.0), egui::Sense::hover());
+    let y = rect.center().y;
+    ui.painter().line_segment(
+        [
+            egui::pos2(rect.left() + 8.0, y),
+            egui::pos2(rect.right() - 8.0, y),
+        ],
+        egui::Stroke::new(1.0_f32, PANEL_BORDER),
+    );
+}
+
+/// A compact square icon button in the header bar (used for Undo and Redo).
+fn header_icon_btn(ui: &mut egui::Ui, icon: icons::Icon, enabled: bool, tip: &str) -> bool {
+    let sense = if enabled {
+        egui::Sense::click()
+    } else {
+        egui::Sense::hover()
+    };
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(26.0, 26.0), sense);
+    let hovered = enabled && resp.hovered();
+    let fill = if hovered { HOVER } else { PILL };
+    let ink = if !enabled {
+        MUTED.linear_multiply(0.4)
+    } else if hovered {
+        TEXT
+    } else {
+        MUTED
+    };
+    ui.painter().rect(
+        rect,
+        egui::Rounding::same(6.0),
+        fill,
+        egui::Stroke::new(1.0_f32, PILL_BORDER),
+    );
+    icons::paint(ui.painter(), rect.shrink(4.0), icon, ink);
+    if hovered {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+    }
+    resp.on_hover_text(tip).clicked() && enabled
+}
+
+/// One step of the wizard: its number in a small badge (or status dot), then its name.
+fn step_button(ui: &mut egui::Ui, selected: bool, step: Tab, done: bool, warn: bool) -> bool {
     let galley = ui.painter().layout_no_wrap(
         step.title().to_string(),
-        egui::FontId::proportional(14.0),
+        egui::FontId::proportional(13.5),
         egui::Color32::WHITE,
     );
     let badge = 18.0;
-    let size = egui::vec2(galley.size().x + badge + 30.0, 30.0);
+    let size = egui::vec2(galley.size().x + badge + 28.0, 30.0);
     let (rect, resp) = ui.allocate_exact_size(size, egui::Sense::click());
     {
         let p = ui.painter();
         if selected {
-            p.rect_filled(rect, egui::Rounding::same(8.0), ACCENT_BG);
+            p.rect(
+                rect,
+                egui::Rounding::same(8.0),
+                ACCENT_BG,
+                egui::Stroke::new(1.0_f32, ACCENT),
+            );
         } else if resp.hovered() {
-            p.rect_filled(rect, egui::Rounding::same(8.0), HOVER);
+            p.rect(
+                rect,
+                egui::Rounding::same(8.0),
+                HOVER,
+                egui::Stroke::new(1.0_f32, PILL_BORDER),
+            );
         }
         let colour = if selected {
             egui::Color32::WHITE
+        } else if done {
+            TEXT
         } else {
             MUTED
         };
         let circle = egui::Rect::from_center_size(
-            egui::pos2(rect.left() + 10.0 + badge * 0.5, rect.center().y),
+            egui::pos2(rect.left() + 9.0 + badge * 0.5, rect.center().y),
             egui::vec2(badge, badge),
         );
-        // the number reads as a badge once you are on the step, and as a quiet
-        // disc otherwise
-        p.circle_filled(
-            circle.center(),
-            badge * 0.5,
-            if selected {
-                egui::Color32::from_white_alpha(46)
-            } else {
-                PILL
-            },
-        );
+        let badge_fill = if selected {
+            ACCENT
+        } else if warn {
+            WARN.linear_multiply(0.32)
+        } else if done {
+            GOOD.linear_multiply(0.28)
+        } else {
+            PILL
+        };
+        p.circle_filled(circle.center(), badge * 0.5, badge_fill);
+        let badge_text = if !selected && done && !warn {
+            icons::CHECK.to_string()
+        } else {
+            step.number().to_string()
+        };
+        let badge_ink = if selected {
+            egui::Color32::WHITE
+        } else if warn {
+            WARN
+        } else if done {
+            GOOD
+        } else {
+            MUTED
+        };
         let num = ui.painter().layout_no_wrap(
-            step.number().to_string(),
-            egui::FontId::proportional(11.0),
+            badge_text,
+            egui::FontId::proportional(10.5),
             egui::Color32::WHITE,
         );
-        p.galley(circle.center() - num.size() * 0.5, num, colour);
+        p.galley(circle.center() - num.size() * 0.5, num, badge_ink);
         let pos = egui::pos2(
             circle.right() + 7.0,
             rect.center().y - galley.size().y * 0.5,
@@ -6414,25 +6887,53 @@ fn step_button(ui: &mut egui::Ui, selected: bool, step: Tab) -> bool {
     if resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
-    resp.clicked()
+    resp.on_hover_text(step.purpose()).clicked()
 }
 
-/// The two lens chips, each with the square it occupies and the camera
-/// setting it stands for. Kept as plain geometry so the pointer can be
-/// measured against them before the picture is even drawn.
-fn lens_chips(rect: egui::Rect) -> [(egui::Rect, bool); 2] {
-    // Small text tabs: 11 pt labels in a 22 pt-high segmented control.  The
-    // two widths are fixed so the pointer hit-test can run before layout.
-    let perspective = egui::vec2(86.0, 22.0);
-    let orthographic = egui::vec2(96.0, 22.0);
-    let at = rect.left_top() + egui::vec2(12.0, 12.0);
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum ViewportChip {
+    Perspective,
+    Orthographic,
+    Solid,
+    Sliced,
+}
+
+/// The lens chips and view-mode badges, each with the rectangle it occupies
+/// and the action it stands for. Kept as plain geometry so the pointer can
+/// be measured against them before the picture is even drawn.
+fn viewport_chips(rect: egui::Rect) -> [(egui::Rect, ViewportChip); 4] {
+    let p_size = egui::vec2(92.0, 26.0);
+    let o_size = egui::vec2(102.0, 26.0);
+    let m_3d = egui::vec2(60.0, 26.0);
+    let m_sl = egui::vec2(72.0, 26.0);
+    let at = rect.left_top() + egui::vec2(14.0, 14.0);
+    let at_mode = at + egui::vec2(p_size.x + o_size.x + 10.0, 0.0);
     [
-        (egui::Rect::from_min_size(at, perspective), false),
         (
-            egui::Rect::from_min_size(at + egui::vec2(perspective.x, 0.0), orthographic),
-            true,
+            egui::Rect::from_min_size(at, p_size),
+            ViewportChip::Perspective,
+        ),
+        (
+            egui::Rect::from_min_size(at + egui::vec2(p_size.x, 0.0), o_size),
+            ViewportChip::Orthographic,
+        ),
+        (
+            egui::Rect::from_min_size(at_mode, m_3d),
+            ViewportChip::Solid,
+        ),
+        (
+            egui::Rect::from_min_size(at_mode + egui::vec2(m_3d.x, 0.0), m_sl),
+            ViewportChip::Sliced,
         ),
     ]
+}
+
+fn empty_plate_cta_rect(rect: egui::Rect) -> egui::Rect {
+    let card_rect = egui::Rect::from_center_size(rect.center(), egui::vec2(310.0, 126.0));
+    egui::Rect::from_center_size(
+        egui::pos2(card_rect.center().x, card_rect.bottom() - 32.0),
+        egui::vec2(190.0, 32.0),
+    )
 }
 
 /// Which parameter card a support preview belongs to.

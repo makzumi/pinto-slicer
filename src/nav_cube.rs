@@ -218,8 +218,23 @@ impl NavCube {
         // A per-face homography keeps the glyph vertices coplanar as cube
         // edges converge, instead of floating screen-upright over the view.
         let over_home = self.home_hit(pointer);
-        // No background box: the bare house glyph floats on the cube's corner,
-        // brightening on hover. The full rect stays the hit area.
+        painter.circle(
+            self.home.center(),
+            self.home.width() * 0.44,
+            if over_home {
+                Color32::from_rgb(48, 79, 124)
+            } else {
+                Color32::from_rgba_unmultiplied(30, 34, 42, 185)
+            },
+            Stroke::new(
+                1.0_f32,
+                if over_home {
+                    Color32::from_rgb(76, 144, 240)
+                } else {
+                    Color32::from_rgb(62, 70, 84)
+                },
+            ),
+        );
         crate::icons::paint(
             painter,
             self.home.shrink(6.0),

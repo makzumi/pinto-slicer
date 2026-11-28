@@ -8,7 +8,7 @@
 
 use eframe::egui::{self, Align2, Color32, FontId, Painter};
 
-use egui_phosphor::regular as phosphor;
+pub use egui_phosphor::regular as phosphor;
 
 /// One picture. Icons are font glyphs, so they scale and tint for free.
 pub type Icon = &'static str;
@@ -34,6 +34,23 @@ pub const HOME: Icon = phosphor::HOUSE;
 pub const CARET: Icon = phosphor::CARET_DOWN;
 pub const CHECK_CIRCLE: Icon = phosphor::CHECK_CIRCLE;
 pub const CIRCLE: Icon = phosphor::CIRCLE;
+pub const UNDO: Icon = phosphor::ARROW_COUNTER_CLOCKWISE;
+pub const REDO: Icon = phosphor::ARROW_CLOCKWISE;
+pub const GRID: Icon = phosphor::SQUARES_FOUR;
+pub const DROP: Icon = phosphor::ARROW_LINE_DOWN;
+pub const ALIGN: Icon = phosphor::ALIGN_CENTER_HORIZONTAL;
+pub const MAGIC: Icon = phosphor::SPARKLE;
+pub const EXPORT: Icon = phosphor::EXPORT;
+pub const WARNING: Icon = phosphor::WARNING_CIRCLE;
+pub const CHECK: Icon = phosphor::CHECK;
+pub const SLIDERS: Icon = phosphor::SLIDERS_HORIZONTAL;
+pub const TIMER: Icon = phosphor::CLOCK;
+pub const ARROW_LEFT: Icon = phosphor::ARROW_LEFT;
+pub const ARROW_RIGHT: Icon = phosphor::ARROW_RIGHT;
+pub const PLUS: Icon = phosphor::PLUS;
+pub const CROSSHAIR: Icon = phosphor::CROSSHAIR;
+pub const PERSPECTIVE: Icon = phosphor::EYE;
+pub const ORTHOGRAPHIC: Icon = phosphor::BOUNDING_BOX;
 
 /// How much of a square box the picture fills, in the font's em size.
 const FILL: f32 = 0.82;
