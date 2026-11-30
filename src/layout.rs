@@ -92,6 +92,80 @@ pub fn arrange(bounds: &[(Vec3, Vec3)], build: [f32; 3], gap: f32) -> Vec<Slot> 
     out
 }
 
+/// Find a home for one new box on the plate without moving anything in
+/// `placed`. The search prefers the free spot closest to the middle of the
+/// plate, then works outward in a fine lattice.
+///
+/// Returns the translation to apply to `piece`, or `None` when it does not fit
+/// inside the plate with `gap` to spare on every side.
+pub fn place_avoiding(
+    placed: &[(Vec3, Vec3)],
+    piece: (Vec3, Vec3),
+    build: [f32; 3],
+    gap: f32,
+) -> Option<Vec3> {
+    let gap = gap.max(0.5);
+    let (piece_min, piece_max) = piece;
+    let size = piece_max - piece_min;
+    if size.x <= 0.0 || size.y <= 0.0 {
+        return None;
+    }
+
+    let half_w = build[0] * 0.5;
+    let half_d = build[1] * 0.5;
+    // Keep the same gap from the plate edge as between two pieces.
+    let first_x = -half_w + gap + size.x * 0.5;
+    let last_x = half_w - gap - size.x * 0.5;
+    let first_y = -half_d + gap + size.y * 0.5;
+    let last_y = half_d - gap - size.y * 0.5;
+    if first_x > last_x || first_y > last_y {
+        return None;
+    }
+
+    let centre = (piece_min + piece_max) * 0.5;
+    let mut best: Option<(f32, f32, f32)> = None;
+    const STEP: f32 = 2.0;
+    let steps_x = ((last_x - first_x) / STEP).ceil() as usize;
+    let steps_y = ((last_y - first_y) / STEP).ceil() as usize;
+    let mut candidates = Vec::with_capacity((steps_x + 1) * (steps_y + 1) + 1);
+    // Start with the exact middle of the plate: a 2 mm lattice would
+    // otherwise miss it whenever the plate has an odd number of steps.
+    candidates.push((0.0, 0.0));
+    for iy in 0..=steps_y {
+        let cy = (first_y + iy as f32 * STEP).min(last_y);
+        for ix in 0..=steps_x {
+            let cx = (first_x + ix as f32 * STEP).min(last_x);
+            candidates.push((cx, cy));
+        }
+    }
+
+    for (cx, cy) in candidates {
+        let dx = cx - centre.x;
+        let dy = cy - centre.y;
+        let min = Vec3::new(piece_min.x + dx, piece_min.y + dy, piece_min.z);
+        let max = Vec3::new(piece_max.x + dx, piece_max.y + dy, piece_max.z);
+        let clear = placed.iter().all(|(other_min, other_max)| {
+            max.x <= other_min.x - gap
+                || min.x >= other_max.x + gap
+                || max.y <= other_min.y - gap
+                || min.y >= other_max.y + gap
+        });
+        if !clear {
+            continue;
+        }
+        let distance = cx * cx + cy * cy;
+        let better = match best {
+            None => true,
+            Some((best_distance, _, _)) => distance < best_distance,
+        };
+        if better {
+            best = Some((distance, dx, dy));
+        }
+    }
+
+    best.map(|(_, dx, dy)| Vec3::new(dx, dy, 0.0))
+}
+
 /// The middle of a bounding box: the point a piece turns or flips about.
 pub fn bounds_centre(bounds: (Vec3, Vec3)) -> Vec3 {
     let (min, max) = bounds;
@@ -272,6 +346,57 @@ mod tests {
         let (min, max) = apply(bounds[0], slots[0].delta);
         assert!(((min.x + max.x) * 0.5).abs() < 0.01);
         assert!(((min.y + max.y) * 0.5).abs() < 0.01);
+    }
+
+    #[test]
+    fn a_new_piece_lands_clear_of_everything_already_on_the_plate() {
+        let build = [200.0, 120.0, 100.0];
+        let existing = vec![
+            boxed(-25.0, -20.0, 50.0, 40.0, 10.0),
+            boxed(35.0, 15.0, 30.0, 30.0, 10.0),
+        ];
+        let piece = boxed(0.0, 0.0, 20.0, 20.0, 5.0);
+        let delta = place_avoiding(&existing, piece, build, 4.0).expect("a spot fits");
+        let (min, max) = apply(piece, delta);
+        assert!(min.x >= -build[0] * 0.5 && max.x <= build[0] * 0.5);
+        assert!(min.y >= -build[1] * 0.5 && max.y <= build[1] * 0.5);
+        for (other_min, other_max) in &existing {
+            assert!(
+                max.x <= other_min.x - 4.0
+                    || min.x >= other_max.x + 4.0
+                    || max.y <= other_min.y - 4.0
+                    || min.y >= other_max.y + 4.0,
+                "the new piece overlaps an existing one"
+            );
+        }
+    }
+
+    #[test]
+    fn an_empty_plate_takes_a_new_piece_in_the_middle() {
+        let piece = boxed(40.0, 40.0, 20.0, 20.0, 5.0);
+        let delta = place_avoiding(&[], piece, [200.0, 120.0, 100.0], 4.0).unwrap();
+        let (min, max) = apply(piece, delta);
+        assert!(((min.x + max.x) * 0.5).abs() < 0.01);
+        assert!(((min.y + max.y) * 0.5).abs() < 0.01);
+    }
+
+    #[test]
+    fn a_piece_that_cannot_fit_reports_no_spot() {
+        let existing = vec![boxed(-50.0, -50.0, 100.0, 100.0, 10.0)];
+        assert!(place_avoiding(
+            &existing,
+            boxed(0.0, 0.0, 10.0, 10.0, 5.0),
+            [100.0, 100.0, 100.0],
+            4.0
+        )
+        .is_none());
+        assert!(place_avoiding(
+            &[],
+            boxed(0.0, 0.0, 120.0, 10.0, 5.0),
+            [100.0, 100.0, 100.0],
+            4.0
+        )
+        .is_none());
     }
 
     #[test]

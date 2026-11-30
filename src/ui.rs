@@ -1288,7 +1288,16 @@ impl App {
             .collect();
 
         self.printers = saved.printers;
-        self.printer_idx = saved.printer_idx.min(self.printers.len().saturating_sub(1));
+        let selected = saved.printer_idx.min(self.printers.len().saturating_sub(1));
+        // A project saved before only HALOT-X1 was enabled may still point at
+        // a coming-soon profile. Fall back to the first supported one.
+        self.printer_idx = self
+            .printers
+            .get(selected)
+            .filter(|printer| printer.is_supported())
+            .map(|_| selected)
+            .or_else(|| self.printers.iter().position(PrinterProfile::is_supported))
+            .unwrap_or(selected);
         self.settings = saved.settings;
         self.models = saved
             .models
@@ -2625,13 +2634,11 @@ impl App {
                     "Loaded {name} ({tris} triangles) — {} on the plate.",
                     self.models.len()
                 );
-                self.refresh_world();
-                self.touched();
                 self.recent_models.remember(path);
-                self.arrange_all(false);
-                // A new piece arrives floating wherever its own file put it;
-                // it lands on the plate like the others before it is seen.
-                self.drop_pieces(&[idx]);
+                if !self.place_new_model(idx) {
+                    self.status
+                        .push_str(" No free spot left; move the new piece into place.");
+                }
                 self.fit_view();
             }
             Err(e) => self.status = e,
@@ -2691,6 +2698,33 @@ impl App {
                 "The plate is already arranged.".into()
             };
         }
+    }
+
+    /// Give a newly loaded piece its own free spot without disturbing the
+    /// pieces the user has already placed. Returns false when the plate has no
+    /// room for it.
+    fn place_new_model(&mut self, index: usize) -> bool {
+        let Some(piece) = self.models.get(index).map(|model| model.bounds()) else {
+            return false;
+        };
+        let placed: Vec<(Vec3, Vec3)> = self
+            .models
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| *i != index)
+            .map(|(_, model)| model.bounds())
+            .collect();
+        let build = self.printers[self.printer_idx].build;
+        let found = if let Some(delta) = layout::place_avoiding(&placed, piece, build, 6.0) {
+            if let Some(model) = self.models.get_mut(index) {
+                model.transform.pos = model.transform.pos + delta;
+            }
+            true
+        } else {
+            false
+        };
+        self.finish_model_edit(&[index], true);
+        found
     }
 
     fn centre_selected(&mut self) {
@@ -3020,7 +3054,10 @@ impl App {
     // ------------------------------------------------------------------- bars
 
     fn select_printer(&mut self, index: usize) {
-        if index == self.printer_idx || index >= self.printers.len() {
+        if index == self.printer_idx
+            || index >= self.printers.len()
+            || !self.printers[index].is_supported()
+        {
             return;
         }
         self.printer_idx = index;
@@ -3053,15 +3090,37 @@ impl App {
             .width(width)
             .show_ui(ui, |ui| {
                 ui.set_min_width(width + 54.0);
+                ui.label(
+                    egui::RichText::new(
+                        "Only HALOT-X1 is enabled for now. Other profiles are coming soon.",
+                    )
+                    .size(10.5)
+                    .color(MUTED),
+                );
+                ui.separator();
                 for (i, printer) in self.printers.iter().enumerate() {
-                    let response = ui.selectable_label(
-                        i == self.printer_idx,
-                        egui::RichText::new(&printer.name).size(12.5),
+                    let supported = printer.is_supported();
+                    let mut label = egui::RichText::new(&printer.name).size(12.5);
+                    if supported {
+                        label = label.color(TEXT);
+                    } else {
+                        label = label.weak();
+                    }
+                    let response = ui.add_enabled(
+                        supported,
+                        egui::SelectableLabel::new(i == self.printer_idx, label),
                     );
-                    if response.clicked() {
+                    if response.clicked() && supported {
                         chosen = Some(i);
                     }
-                    response.on_hover_text(printer.note.clone());
+                    if supported {
+                        response.on_hover_text(printer.note.clone());
+                    } else {
+                        response.on_disabled_hover_text(format!(
+                            "{}\n\nThis profile is coming soon.",
+                            printer.note
+                        ));
+                    }
                 }
             });
         if let Some(index) = chosen {
@@ -7758,6 +7817,65 @@ mod tests {
         let b = layout::bounds_centre(app.world[1].bounds());
         assert!((a - b).length() > 1.0, "the pieces were not arranged");
         assert!(app.world.iter().all(|m| m.bounds().0.z.abs() < 1e-3));
+    }
+
+    #[test]
+    fn a_new_piece_does_not_disturb_the_pieces_already_on_the_plate() {
+        let mut app = app_with_a_piece();
+        app.models[0].transform.pos = Vec3::new(-35.0, -12.0, 0.0);
+        app.models[1].transform.pos = Vec3::new(32.0, 18.0, 0.0);
+        app.refresh_world();
+        let before: Vec<_> = app.models.iter().map(|model| model.transform).collect();
+
+        let index = app.models.len();
+        app.models
+            .push(ModelEntry::new(mesh::sample_block(), Transform::default()));
+        assert!(app.place_new_model(index), "the plate has room");
+
+        for (i, old) in before.iter().enumerate() {
+            assert_eq!(app.models[i].transform, *old, "piece {i} moved");
+        }
+        let (min, max) = app.models[index].bounds();
+        assert!(min.z.abs() < 1e-3, "the new piece sits on the plate");
+        for old in &app.models[..index] {
+            let (old_min, old_max) = old.bounds();
+            assert!(
+                max.x <= old_min.x - 6.0
+                    || min.x >= old_max.x + 6.0
+                    || max.y <= old_min.y - 6.0
+                    || min.y >= old_max.y + 6.0,
+                "the new piece overlaps a piece already on the plate"
+            );
+        }
+        assert_world_matches_models(&app);
+    }
+
+    #[test]
+    fn importing_another_model_keeps_the_placed_models_where_they_are() {
+        let mut app = app_with_a_piece();
+        app.models[0].transform.pos = Vec3::new(-35.0, -12.0, 0.0);
+        app.models[1].transform.pos = Vec3::new(32.0, 18.0, 0.0);
+        app.refresh_world();
+        let before: Vec<_> = app.models.iter().map(|model| model.transform).collect();
+
+        let path = std::env::temp_dir().join("pinto_slicer_import_keeps_layout.stl");
+        let mut bytes = vec![0u8; 80];
+        bytes.extend_from_slice(&1u32.to_le_bytes());
+        bytes.extend_from_slice(&[0u8; 12]);
+        for vertex in [[0.0f32, 0.0, 0.0], [10.0, 0.0, 0.0], [0.0, 10.0, 0.0]] {
+            for coordinate in vertex {
+                bytes.extend_from_slice(&coordinate.to_le_bytes());
+            }
+        }
+        bytes.extend_from_slice(&[0u8; 2]);
+        std::fs::write(&path, &bytes).unwrap();
+
+        app.load_path(&path);
+        assert_eq!(app.models.len(), before.len() + 1);
+        for (i, old) in before.iter().enumerate() {
+            assert_eq!(app.models[i].transform, *old, "piece {i} moved");
+        }
+        let _ = std::fs::remove_file(path);
     }
 
     #[test]
