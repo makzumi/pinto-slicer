@@ -110,6 +110,14 @@ impl PrinterProfile {
     pub fn supports_format(&self, format: JobFormat) -> bool {
         self.formats.contains(&format)
     }
+
+    /// Whether this profile has a writer path that has been validated on
+    /// hardware. Other profiles stay in the picker as disabled previews so the
+    /// supported list can grow deliberately, one machine at a time.
+    pub fn is_supported(&self) -> bool {
+        self.machine_name.eq_ignore_ascii_case("HALOT-X1")
+            || self.machine_name.eq_ignore_ascii_case("R009")
+    }
 }
 
 fn profile(
@@ -315,6 +323,13 @@ mod tests {
         assert_eq!(p.native_res(), (15120, 6230));
         assert_eq!(p.format, JobFormat::CxdlpV4);
         assert!((p.pixel_mm()[0] - 0.014).abs() < 0.00001);
+    }
+
+    #[test]
+    fn only_the_halot_x1_is_selectable_for_now() {
+        let printers = default_printers();
+        assert!(printers[0].is_supported());
+        assert!(printers[1..].iter().all(|printer| !printer.is_supported()));
     }
 
     #[test]
