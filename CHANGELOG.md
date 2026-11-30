@@ -4,6 +4,19 @@ All notable changes to Pinto Slicer are documented here. Versions follow [Semant
 
 ## [Unreleased]
 
+## [0.1.33] - 2026-11-29
+
+### Changed
+
+- Only the Creality HALOT-X1 profile is selectable for now. The other built-in
+  profiles stay in the printer picker as disabled, grayed-out previews marked
+  "coming soon", and the picker explains why. Opening a project that names
+  another printer falls back to the HALOT-X1.
+- Importing a model now finds the nearest free spot for the new piece instead
+  of re-arranging the whole plate, so models the user has already positioned
+  stay exactly where they were. If the plate is full, the status bar reports
+  that rather than moving everything.
+
 ## [0.1.32] - 2026-11-28
 
 ### Changed

@@ -182,6 +182,10 @@ Screenshot mode waits for the scene and support run to finish, draws the window,
 
 ## Printer profiles and formats
 
+Only **Creality HALOT-X1** is selectable in the GUI for now. The other profiles
+stay in the picker as disabled previews while their writers are validated on
+hardware; the table below lists every built-in profile and its target format.
+
 | Profile | Native LCD | Default output |
 | --- | ---: | --- |
 | Creality HALOT-X1 | 15120 × 6230 | `.cxdlpv4` |

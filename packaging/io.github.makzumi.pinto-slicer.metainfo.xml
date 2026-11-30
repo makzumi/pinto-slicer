@@ -39,7 +39,7 @@
 
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/makzumi/pinto-slicer/v0.1.32/docs/pinto-slicer-preview.png</image>
+      <image>https://raw.githubusercontent.com/makzumi/pinto-slicer/v0.1.33/docs/pinto-slicer-preview.png</image>
       <caption>Automatic support generation on the build plate</caption>
     </screenshot>
   </screenshots>
@@ -53,6 +53,16 @@
           <li>Interactive model preparation and automatic support generation</li>
           <li>Layer preview, project files, and native printer-job export</li>
           <li>Linux AppImage and Flatpak, universal macOS DMG, and portable Windows ZIP</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.1.33" date="2026-11-29">
+      <url type="details">https://github.com/makzumi/pinto-slicer/releases/tag/v0.1.33</url>
+      <description>
+        <p>Only the HALOT-X1 profile is enabled for now, and imported models no longer disturb the plate layout.</p>
+        <ul>
+          <li>Other built-in printer profiles stay visible in the picker as disabled, grayed-out previews marked coming soon; projects that name another printer open on the HALOT-X1.</li>
+          <li>A newly imported model is placed in the nearest free spot, leaving models already positioned untouched; a full plate is reported in the status bar.</li>
         </ul>
       </description>
     </release>
